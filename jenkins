@@ -1,0 +1,37 @@
+pipeline {
+    agent any
+    tools {
+        maven 'mymaven'
+    }
+    stages {
+        stage('code') {
+            steps {
+                git 'https://github.com/Mani-Regala/one.git'
+            }
+        }
+        stage('build') {
+            steps {
+                sh 'mvn clean package'
+            }
+    }
+    stage("Artifact") {
+        steps{
+            nexusArtifactUploader artifacts: [[artifactId: 'myweb', classifier: '', file: 'target/myweb-8.6.9.war', type: 'war']], credentialsId: '123', groupId: 'in.javahome', nexusUrl: '52.70.48.209:8081/', nexusVersion: 'nexus3', protocol: 'http', repository: 'mynexus', version: '8.6.9'
+        }
+    }
+    stage('deploy') {
+        steps {
+            deploy adapters: [tomcat9(alternativeDeploymentContext: '', credentialsId: '1234', path: '', url: 'http://98.80.175.234:8080/')], contextPath: 'mani', war: 'target/*.war'
+        }
+    }
+}
+post {
+
+     always {
+        mail to: 'manikantharegala4444@gmail.com',
+            subject: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+             body: "*${currentBuild.currentResult}:* Job ${env.JOB_NAME} \n build ${env.BUILD_NUMBER} \n More info at: ${env.BUILD_URL}"
+}
+
+ }
+}
